@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dompetku - Kelola Keuangan Pribadi Premium</title>
+  <meta name="description" content="Aplikasi pengelolaan keuangan pribadi premium dengan fitur lengkap: pencatatan pemasukan/pengeluaran, database lokal IndexedDB aman, batas anggaran dinamis, dan visualisasi grafik interaktif.">
+  
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Style Sheet -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- Background Blobs for Visual Aesthetics -->
+  <div class="bg-blob blob-1"></div>
+  <div class="bg-blob blob-2"></div>
+  <div class="bg-blob blob-3"></div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- 1. AUTH CONTAINER (LOGIN / REGISTER) -->
+  <div id="auth-container" class="auth-container">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="logo">
+          <i class="fa-solid fa-wallet-gradient fa-wallet"></i>
+          <span>DompetKu</span>
+        </div>
+        <p id="auth-subtitle">Kelola keuangan harian secara cerdas, aman, dan mudah</p>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="auth-form active">
+        <h2>Selamat Datang Kembali</h2>
+        <p class="form-desc">Silakan masuk ke akun keuangan Anda</p>
+        
+        <div class="input-group">
+          <label for="login-username"><i class="fa-solid fa-user"></i> Username</label>
+          <input type="text" id="login-username" required placeholder="Masukkan username Anda">
+        </div>
+        
+        <div class="input-group">
+          <label for="login-password"><i class="fa-solid fa-lock"></i> Password</label>
+          <div class="password-input-wrapper">
+            <input type="password" id="login-password" required placeholder="••••••••">
+            <i class="fa-solid fa-eye toggle-password" id="toggle-login-password"></i>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Masuk <i class="fa-solid fa-right-to-bracket"></i></button>
+        
+        <p class="auth-toggle-text">
+          Belum punya akun? <a href="#" id="go-to-register">Daftar sekarang</a>
+        </p>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="auth-form">
+        <h2>Buat Akun Baru</h2>
+        <p class="form-desc">Mulai kelola keuangan Anda dengan lebih baik</p>
+        
+        <div class="input-group">
+          <label for="register-username"><i class="fa-solid fa-user"></i> Username</label>
+          <input type="text" id="register-username" required placeholder="Pilih username baru">
+        </div>
+        
+        <div class="input-group">
+          <label for="register-password"><i class="fa-solid fa-lock"></i> Password</label>
+          <div class="password-input-wrapper">
+            <input type="password" id="register-password" required placeholder="Pilih password minimal 6 karakter">
+            <i class="fa-solid fa-eye toggle-password" id="toggle-register-password"></i>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label for="register-confirm-password"><i class="fa-solid fa-lock"></i> Konfirmasi Password</label>
+          <div class="password-input-wrapper">
+            <input type="password" id="register-confirm-password" required placeholder="Konfirmasi password baru">
+            <i class="fa-solid fa-eye toggle-password" id="toggle-register-confirm-password"></i>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-secondary btn-block">Daftar Akun <i class="fa-solid fa-user-plus"></i></button>
+        
+        <p class="auth-toggle-text">
+          Sudah punya akun? <a href="#" id="go-to-login">Masuk di sini</a>
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. MAIN APPLICATION CONTAINER -->
+  <div id="app-container" class="app-container hidden">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <i class="fa-solid fa-wallet brand-icon"></i>
+        <h1>DompetKu</h1>
+      </div>
+      <div class="header-profile">
+        <span class="user-welcome">Halo, <strong id="username-display">User</strong></span>
+        <button id="logout-btn" class="btn btn-danger-outline btn-sm">
+          Keluar <i class="fa-solid fa-power-off"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Grid -->
+    <main class="dashboard-grid">
+      
+      <!-- Row 1: KPI Cards -->
+      <section class="kpi-section">
+        <div class="kpi-card balance-card">
+          <div class="kpi-icon"><i class="fa-solid fa-scale-balanced"></i></div>
+          <div class="kpi-content">
+            <h3>Total Saldo</h3>
+            <p class="kpi-value" id="total-balance">Rp 0</p>
+          </div>
+        </div>
+        
+        <div class="kpi-card income-card">
+          <div class="kpi-icon"><i class="fa-solid fa-circle-arrow-down"></i></div>
+          <div class="kpi-content">
+            <h3>Pemasukan Hari Ini</h3>
+            <p class="kpi-value" id="today-income">Rp 0</p>
+          </div>
+        </div>
+
+        <div class="kpi-card expense-card">
+          <div class="kpi-icon"><i class="fa-solid fa-circle-arrow-up"></i></div>
+          <div class="kpi-content">
+            <h3>Pengeluaran Hari Ini</h3>
+            <p class="kpi-value" id="today-expense">Rp 0</p>
+          </div>
+        </div>
+
+        <div class="kpi-card limits-card">
+          <div class="kpi-icon"><i class="fa-solid fa-shield-halved"></i></div>
+          <div class="kpi-content">
+            <h3>Sisa Batasan Hari Ini</h3>
+            <p class="kpi-value" id="today-limits-summary">Rp 0</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Row 2: Interactive Columns -->
+      <div class="dashboard-columns">
+        
+        <!-- Left Column: Forms & Controls -->
+        <div class="dashboard-col left-col">
+          
+          <!-- Card 1: Add Transaction -->
+          <div class="card glass-card">
+            <div class="card-header">
+              <h2><i class="fa-solid fa-circle-plus"></i> Tambah Transaksi</h2>
+            </div>
+            <form id="transaction-form" class="card-body">
+              <div class="form-row">
+                <div class="form-group flex-1">
+                  <label for="tx-type">Jenis Transaksi</label>
+                  <select id="tx-type" required>
+                    <option value="expense" selected>Pengeluaran (Keluar)</option>
+                    <option value="income">Pemasukan (Masuk)</option>
+                  </select>
+                </div>
+                <div class="form-group flex-1">
+                  <label for="tx-amount">Jumlah Nominal (Rp)</label>
+                  <input type="number" id="tx-amount" min="1" required placeholder="Contoh: 50000">
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group flex-1">
+                  <label for="tx-category">Kategori Kebutuhan</label>
+                  <select id="tx-category" required>
+                    <option value="" disabled selected>Pilih Kategori</option>
+                    <!-- Expense Categories -->
+                    <optgroup label="Pengeluaran / Kebutuhan">
+                      <option value="Makanan & Minuman">Makanan & Minuman</option>
+                      <option value="Transportasi">Transportasi</option>
+                      <option value="Tempat Tinggal & Tagihan">Tempat Tinggal & Tagihan</option>
+                      <option value="Hiburan & Gaya Hidup">Hiburan & Gaya Hidup</option>
+                      <option value="Kesehatan">Kesehatan</option>
+                      <option value="Pendidikan">Pendidikan</option>
+                      <option value="Belanja">Belanja</option>
+                      <option value="Investasi & Tabungan">Investasi & Tabungan</option>
+                      <option value="Lain-lain">Lain-lain</option>
+                    </optgroup>
+                    <!-- Income Categories -->
+                    <optgroup label="Sumber Pemasukan">
+                      <option value="Gaji / Upah">Gaji / Upah</option>
+                      <option value="Hasil Usaha / Bisnis">Hasil Usaha / Bisnis</option>
+                      <option value="Investasi">Pendapatan Investasi</option>
+                      <option value="Pemberian / Hibah">Pemberian / Hibah</option>
+                      <option value="Pemasukan Lain-lain">Pemasukan Lain-lain</option>
+                    </optgroup>
+                  </select>
+                </div>
+                <div class="form-group flex-1">
+                  <label for="tx-date">Tanggal</label>
+                  <input type="date" id="tx-date" required>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="tx-desc">Keterangan / Keperluan</label>
+                <input type="text" id="tx-desc" placeholder="Contoh: Beli nasi goreng malam">
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-block">Simpan Transaksi <i class="fa-solid fa-floppy-disk"></i></button>
+            </form>
+          </div>
+
+          <!-- Card 2: Set Budget Limit -->
+          <div class="card glass-card">
+            <div class="card-header">
+              <h2><i class="fa-solid fa-sliders"></i> Atur Batasan Pengeluaran Harian</h2>
+            </div>
+            <form id="budget-form" class="card-body">
+              <p class="card-subtitle">Tetapkan batas pengeluaran harian maksimum untuk setiap kategori agar pengeluaran Anda terkontrol.</p>
+              
+              <div class="form-row">
+                <div class="form-group flex-1">
+                  <label for="budget-category">Kategori Pengeluaran</label>
+                  <select id="budget-category" required>
+                    <option value="" disabled selected>Pilih Kategori</option>
+                    <option value="Makanan & Minuman">Makanan & Minuman</option>
+                    <option value="Transportasi">Transportasi</option>
+                    <option value="Tempat Tinggal & Tagihan">Tempat Tinggal & Tagihan</option>
+                    <option value="Hiburan & Gaya Hidup">Hiburan & Gaya Hidup</option>
+                    <option value="Kesehatan">Kesehatan</option>
+                    <option value="Pendidikan">Pendidikan</option>
+                    <option value="Belanja">Belanja</option>
+                    <option value="Investasi & Tabungan">Investasi & Tabungan</option>
+                    <option value="Lain-lain">Lain-lain</option>
+                  </select>
+                </div>
+                <div class="form-group flex-1">
+                  <label for="budget-amount">Batas Harian (Rp)</label>
+                  <input type="number" id="budget-amount" min="0" required placeholder="Contoh: 100000">
+                </div>
+              </div>
+              <button type="submit" class="btn btn-secondary btn-block">Terapkan Batasan <i class="fa-solid fa-circle-check"></i></button>
+            </form>
+          </div>
+
+        </div>
+
+        <!-- Right Column: Visualizations & Limits -->
+        <div class="dashboard-col right-col">
+          
+          <!-- Card 3: Visual Analytics -->
+          <div class="card glass-card">
+            <div class="card-header">
+              <h2><i class="fa-solid fa-chart-pie"></i> Visualisasi & Grafik</h2>
+            </div>
+            <div class="card-body chart-container">
+              <div class="chart-tabs">
+                <button class="chart-tab active" data-chart="category">Kategori</button>
+                <button class="chart-tab" data-chart="trend">Tren Harian</button>
+              </div>
+              <div class="chart-wrapper">
+                <canvas id="expensesChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 4: Active Limits Status -->
+          <div class="card glass-card">
+            <div class="card-header">
+              <h2><i class="fa-solid fa-triangle-exclamation"></i> Status Batasan Pengeluaran Hari Ini</h2>
+            </div>
+            <div class="card-body scrollable-card-body" id="active-budgets-list">
+              <!-- Dynamically populated budget progress bars -->
+              <p class="placeholder-text">Belum ada batasan pengeluaran harian yang diatur.</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Row 3: Transaction History -->
+      <section class="history-section card glass-card">
+        <div class="card-header history-header">
+          <h2><i class="fa-solid fa-clock-rotate-left"></i> Riwayat Transaksi</h2>
+          
+          <!-- Controls -->
+          <div class="history-controls">
+            <div class="filter-group">
+              <select id="filter-type">
+                <option value="all">Semua Jenis</option>
+                <option value="income">Pemasukan</option>
+                <option value="expense">Pengeluaran</option>
+              </select>
+              <select id="filter-category">
+                <option value="all">Semua Kategori</option>
+                <!-- Filled dynamically via JS -->
+              </select>
+              <input type="text" id="search-desc" placeholder="Cari keterangan...">
+            </div>
+            <button id="export-csv-btn" class="btn btn-success-outline btn-sm">
+              Ekspor CSV <i class="fa-solid fa-file-csv"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="card-body table-responsive">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Kategori</th>
+                <th>Keterangan</th>
+                <th>Jenis</th>
+                <th>Jumlah</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="transaction-rows">
+              <!-- Transaction items will be rendered here dynamically -->
+              <tr>
+                <td colspan="6" class="placeholder-text text-center">Belum ada transaksi tercatat. Mulai tambahkan transaksi di atas!</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>&copy; 2026 DompetKu Finance. Database tersimpan secara lokal dan aman di browser Anda.</p>
+    </footer>
+  </div>
+
+  <!-- Scripts -->
+  <script src="db.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
